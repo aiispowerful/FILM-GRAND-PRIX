@@ -80,7 +80,7 @@ export function drawFinishBanner(ctx, state, won) {
   ctx.save();
   const bannerY = 18;
   const bannerH = 88;
-  const bannerW = 600;
+  const bannerW = 540;
   const bannerX = WIDTH / 2 - bannerW / 2;
 
   ctx.fillStyle = won ? 'rgba(9, 26, 28, 0.92)' : 'rgba(32, 10, 18, 0.92)';

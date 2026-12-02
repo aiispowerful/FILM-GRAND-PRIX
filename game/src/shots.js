@@ -27,6 +27,7 @@ export function stageShot(name, game) {
     // Frame player diving high on a meridian while rivals stay on the equator and thin-spot looms.
     state.player.angle = 1.55;
     state.player.lat = 0.62;
+    state.player.lap = 2;
     state.player.diving = true;
     state.bubble.tension = 31;
     state.bubble.thinSpotAngle = 2.05;
