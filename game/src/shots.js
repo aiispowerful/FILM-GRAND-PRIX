@@ -1,5 +1,5 @@
 // Deterministic screenshot stager for all 10 ?shot=...&seed=7 scenes.
-import { STEP, TOTAL_LAPS } from './config.js';
+import { TOTAL_LAPS } from './config.js';
 import { SCREEN_GRID, SCREEN_PLAY, SCREEN_SELECT, SCREEN_WIN } from './render.js';
 
 function stageRacePack(state, playerSeg, playerX, rivalOffsets) {
@@ -40,7 +40,8 @@ export function stageShot(name, game) {
     state.player.sliding = true;
     state.player.lean = 0.35;
     state.callout = 'FROZEN FILM · DRAIN -40% · SLIDES WIDE';
-    stageRacePack(state, 36, 0.28, [2.2, 4.1, 5.8, -0.5, 6.7, 3.0, -1.2]);
+    // Stage right before T1 Rime Hairpin (start=42, boards at 32 and 37, sign at 46) so 80/50 boards & RIME HAIRPIN are readable!
+    stageRacePack(state, 28, 0.25, [2.4, 4.3, 6.2, -0.4, 7.5, 3.3, -1.1]);
     return { screen: SCREEN_PLAY };
   }
 
@@ -53,9 +54,11 @@ export function stageShot(name, game) {
     state.elapsed = 38.15;
     state.player.bestLapTime = 28.14;
     state.player.ridingFringe = true;
+    state.player.scraping = true;
     state.callout = 'HUG THE SEAM · FILM -3%/s';
-    stageRacePack(state, 20, -0.22, [2.2, 3.6, 5.2, 6.4, 2.9, -0.4, 4.5]);
-    state.crafts.filter((c) => !c.isPlayer).forEach((r, i) => { r.x = -0.05 + (i % 3) * 0.18; });
+    // Stage right before T1 Pinch Gate (start=24, sign at 26) with clear rival spread.
+    stageRacePack(state, 18, -0.24, [2.2, 3.6, 5.2, 6.4, 2.9, -0.5, 4.5]);
+    state.crafts.filter((c) => !c.isPlayer).forEach((r, i) => { r.x = -0.10 + (i % 3) * 0.20; });
     return { screen: SCREEN_PLAY };
   }
 
@@ -78,7 +81,6 @@ export function stageShot(name, game) {
     state.elapsed = 41.20;
     state.callout = 'THIN DIVE · MERIDIAN CUT (-1.8s)';
     stageRacePack(state, 174, -0.22, [2.4, 3.8, 5.6, 1.5, 6.5, 4.2, -0.8]);
-    // Rivals who didn't dive stay on the bright equator to the right.
     state.crafts.filter((c) => !c.isPlayer).forEach((r, i) => { r.x = 0.55 + (i % 2) * 0.25; });
     return { screen: SCREEN_PLAY };
   }
@@ -93,12 +95,12 @@ export function stageShot(name, game) {
     state.player.bestLapTime = 29.42;
     state.player.ridingFringe = true;
     state.callout = 'FILM HELD — WAND EXITED';
-    // Wand is at seg 0; put player right behind seg 0 with rivals behind so gaps are positive and WAND is clear.
-    stageRacePack(state, state.track.totalSegs - 6, 0.34, [-1.4, -2.5, -3.6, -4.8, -5.9, -7.1, -8.2]);
+    // Place YOU at seg total-7 (wand at z~8) slightly right so WAND · FINISH arch & checkered line are 100% clear!
+    stageRacePack(state, state.track.totalSegs - 7, 0.36, [-1.4, -2.6, -3.8, -4.9, -6.1, -7.2, -8.3]);
     state.crafts.filter((c) => !c.isPlayer).forEach((r, i) => {
       if (i < 2) {
-        r.s = (state.player.s + 1.8 + i * 1.1) % state.track.totalSegs;
-        r.x = -0.42 - i * 0.18;
+        r.s = (state.player.s + 2.1 + i * 1.3) % state.track.totalSegs;
+        r.x = -0.44 - i * 0.22;
       }
     });
     state.rank = 1;
@@ -106,7 +108,7 @@ export function stageShot(name, game) {
     return { screen: SCREEN_WIN };
   }
 
-  // Default: 'aether' (cover shot) — mid-race on Equator Circuit approaching Darkside Hairpin (100/50 boards).
+  // Default: 'aether' (cover shot) — mid-race on Equator Circuit approaching Darkside Hairpin (100/50 boards at 58/63, sign at 70).
   game.loadTrack('aether', false);
   state.screen = SCREEN_PLAY;
   state.player.lap = 2;
@@ -117,6 +119,6 @@ export function stageShot(name, game) {
   state.player.ridingFringe = true;
   state.player.lean = -0.22;
   state.callout = 'FRINGE BOOST · EARLY BRAKE +0.28s';
-  stageRacePack(state, 56, 0.78, [2.1, 3.9, 5.4, 1.4, 6.8, 3.1, -0.9]);
+  stageRacePack(state, 54, 0.72, [2.1, 3.9, 5.4, 1.4, 6.8, 3.1, -0.9]);
   return { screen: SCREEN_PLAY };
 }

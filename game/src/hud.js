@@ -186,20 +186,17 @@ export function drawTensionHud(ctx, state) {
   ctx.restore();
 }
 
-export function drawControlsHint(ctx, state) {
+export function drawControlsHint(ctx) {
   ctx.save();
-  ctx.fillStyle = 'rgba(7, 11, 24, 0.82)';
+  ctx.fillStyle = 'rgba(7, 11, 24, 0.85)';
   ctx.beginPath();
-  ctx.roundRect(WIDTH / 2 - 220, HEIGHT - 34, 440, 24, 8);
+  ctx.roundRect(WIDTH / 2 - 285, HEIGHT - 34, 570, 24, 8);
   ctx.fill();
-  ctx.fillStyle = '#9ec0e6';
+  ctx.fillStyle = '#b4d0ee';
   ctx.font = '700 12px system-ui, sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  const hint = state.track.id === 'aether'
-    ? 'A/D Steer · W/S Meridian Dive · Space Fringe · R Restart'
-    : 'A/D Steer · Space Boost/Seam · S Brake · R Restart';
-  ctx.fillText(hint, WIDTH / 2, HEIGHT - 22);
+  ctx.fillText('A/D lane  ·  W/S dive meridian (Aether only)  ·  Space fringe / seam / launch  ·  R restart', WIDTH / 2, HEIGHT - 22);
   ctx.restore();
 }
 
