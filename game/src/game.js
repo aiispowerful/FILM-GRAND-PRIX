@@ -45,9 +45,11 @@ export function createGame(rng, audio) {
 
   function step(dt, controls) {
     if (state.screen === SCREEN_TITLE || state.screen === SCREEN_SELECT) {
+      if (audio) audio.updateEngine(0, state.dyn, false, false, false, false);
       return;
     }
     if (state.screen === SCREEN_GRID) {
+      if (audio) audio.updateEngine(controls.boost ? 14 : 8, state.dyn, false, false, false, true);
       state.countdown = Math.max(0, state.countdown - dt);
       const ci = Math.ceil(state.countdown);
       if (ci !== lastCountInt && audio) {
@@ -63,10 +65,21 @@ export function createGame(rng, audio) {
       }
       return;
     }
-    if (state.screen !== SCREEN_PLAY) return;
+    if (state.screen !== SCREEN_PLAY) {
+      if (audio) audio.updateEngine(0, state.dyn, false, false, false, false);
+      return;
+    }
 
     const events = stepRace(state, controls, dt, rng);
     if (audio) {
+      audio.updateEngine(
+        state.player.speed,
+        state.dyn,
+        state.player.ridingFringe,
+        state.player.diving,
+        state.player.scraping,
+        true,
+      );
       if (events & EVENT_LAP) audio.lap();
       if (events & EVENT_WIN) audio.win();
       if (events & EVENT_POP) audio.pop();
