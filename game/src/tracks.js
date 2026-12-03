@@ -61,7 +61,7 @@ export function buildTrack(trackId) {
       name: 'HOARFROST LOOP',
       accent: '#6ed4ff',
       totalSegs,
-      halfWidth: 0.92,
+      halfWidth: 1.45,
       drainMult: 0.60, // -40% dyn drain
       iceSlide: 1.45,
       hasWalls: false,
@@ -103,7 +103,7 @@ export function buildTrack(trackId) {
       name: 'TWILIGHT SEAM',
       accent: '#ffb020',
       totalSegs,
-      halfWidth: 0.71, // Very narrow film
+      halfWidth: 1.12, // Narrower canyon film with close walls
       drainMult: 1.05,
       iceSlide: 1.0,
       hasWalls: true,
@@ -145,7 +145,7 @@ export function buildTrack(trackId) {
     name: 'EQUATOR CIRCUIT',
     accent: '#2ee6d6',
     totalSegs,
-    halfWidth: 1.05,
+    halfWidth: 1.65,
     drainMult: 1.0,
     iceSlide: 1.0,
     hasWalls: false,

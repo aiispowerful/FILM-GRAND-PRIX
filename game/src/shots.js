@@ -57,8 +57,8 @@ export function stageShot(name, game) {
     state.player.scraping = true;
     state.callout = 'HUG THE SEAM · FILM -3%/s';
     // Stage right before T1 Pinch Gate (start=24, sign at 26) with clear rival spread.
-    stageRacePack(state, 18, -0.24, [2.2, 3.6, 5.2, 6.4, 2.9, -0.5, 4.5]);
-    state.crafts.filter((c) => !c.isPlayer).forEach((r, i) => { r.x = -0.10 + (i % 3) * 0.20; });
+    stageRacePack(state, 18, -0.34, [2.2, 3.6, 5.2, 6.4, 2.9, -0.5, 4.5]);
+    state.crafts.filter((c) => !c.isPlayer).forEach((r, i) => { r.x = -0.15 + (i % 3) * 0.28; });
     return { screen: SCREEN_PLAY };
   }
 
@@ -119,7 +119,7 @@ export function stageShot(name, game) {
   state.player.ridingFringe = true;
   state.player.lean = -0.18;
   state.callout = 'FRINGE BOOST · EARLY BRAKE +0.28s';
-  stageRacePack(state, 55, 0.68, [2.8, 4.4, 5.9, 1.9, 7.2, 3.6, -1.1]);
-  state.crafts.filter((c) => !c.isPlayer).forEach((r, i) => { r.x = -0.38 + (i % 3) * 0.24; });
+  stageRacePack(state, 55, 1.05, [2.8, 4.4, 5.9, 1.9, 7.2, 3.6, -1.1]);
+  state.crafts.filter((c) => !c.isPlayer).forEach((r, i) => { r.x = -0.68 + (i % 3) * 0.42; });
   return { screen: SCREEN_PLAY };
 }

@@ -25,7 +25,7 @@ export function createCrafts(track) {
 }
 
 export function drawCraft(ctx, craft, sx, sy, scale, state) {
-  const w = scale * (craft.silhouette === 'wide' ? 1.16 : craft.silhouette === 'fin' ? 0.90 : 0.96);
+  const w = scale * (craft.silhouette === 'wide' ? 0.88 : craft.silhouette === 'fin' ? 0.68 : 0.74);
   const h = scale * (craft.silhouette === 'stack' ? 0.96 : craft.silhouette === 'fin' ? 0.92 : 0.84);
 
   ctx.save();
