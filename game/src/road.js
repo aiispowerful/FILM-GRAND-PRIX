@@ -1,4 +1,4 @@
-// Pseudo-3D OutRun-style road, sky, trackside signs, wide outer fringe, meridian cut, ice cracks, pinch walls, and WAND arch.
+// Pseudo-3D OutRun-style road, sky, trackside signs, wide outer fringe, ice crystals, split sun/night road, and WAND arch.
 import { DRAW_DIST, HEIGHT, HORIZ, SEG_LEN, WIDTH } from './config.js';
 import { projectCamera } from './camera.js';
 import { narrowPinchGate } from './physics.js';
@@ -13,97 +13,92 @@ export function drawSky(ctx, state) {
     const sky = ctx.createLinearGradient(0, 0, 0, HORIZ);
     sky.addColorStop(0, '#07142b');
     sky.addColorStop(0.55, '#102b4f');
-    sky.addColorStop(1, '#26587a');
+    sky.addColorStop(1, '#1d4466');
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, WIDTH, HORIZ);
 
     // Aurora ribbons.
     const aur = ctx.createLinearGradient(120, 20, 900, 180);
     aur.addColorStop(0, 'rgba(72, 245, 194, 0)');
-    aur.addColorStop(0.35, 'rgba(72, 245, 194, 0.32)');
-    aur.addColorStop(0.7, 'rgba(110, 212, 255, 0.36)');
+    aur.addColorStop(0.35, 'rgba(72, 245, 194, 0.34)');
+    aur.addColorStop(0.7, 'rgba(110, 212, 255, 0.38)');
     aur.addColorStop(1, 'rgba(110, 212, 255, 0)');
     ctx.fillStyle = aur;
     ctx.beginPath();
-    ctx.moveTo(0, 120);
-    ctx.quadraticCurveTo(380, 20, 740, 110);
-    ctx.quadraticCurveTo(1040, 180, 1280, 70);
-    ctx.lineTo(1280, 190);
-    ctx.lineTo(0, 190);
+    ctx.moveTo(0, 110);
+    ctx.quadraticCurveTo(380, 15, 740, 105);
+    ctx.quadraticCurveTo(1040, 175, 1280, 65);
+    ctx.lineTo(1280, 195);
+    ctx.lineTo(0, 195);
     ctx.closePath();
     ctx.fill();
 
-    // Aether in the sky: banded purple gas giant WITH a real front+back ring.
-    const ax = 900 + camShift * 0.4;
-    const ay = 132;
-    const ar = 74;
-
-    // Back half of ring.
-    ctx.strokeStyle = 'rgba(165, 225, 255, 0.55)';
-    ctx.lineWidth = 11;
-    ctx.beginPath();
-    ctx.ellipse(ax, ay + 4, 146, 30, -0.22, Math.PI, Math.PI * 2);
-    ctx.stroke();
-
-    // Banded purple gas giant clipped to sphere.
+    // Huge banded purple/cyan Aether rising on the left behind ice mountains.
+    const ax = 210 + camShift * 0.35;
+    const ay = 225;
+    const ar = 158;
     ctx.save();
     ctx.beginPath();
     ctx.arc(ax, ay, ar, 0, Math.PI * 2);
     ctx.clip();
     const aGrad = ctx.createLinearGradient(ax, ay - ar, ax, ay + ar);
     aGrad.addColorStop(0, '#3a1f66');
-    aGrad.addColorStop(0.25, '#6c3aa8');
+    aGrad.addColorStop(0.28, '#8b4fd9');
     aGrad.addColorStop(0.45, '#2ee6d6');
-    aGrad.addColorStop(0.62, '#542a8c');
-    aGrad.addColorStop(0.82, '#8b4fd9');
+    aGrad.addColorStop(0.62, '#6c3aa8');
+    aGrad.addColorStop(0.82, '#c868c8');
     aGrad.addColorStop(1, '#221040');
     ctx.fillStyle = aGrad;
     ctx.fillRect(ax - ar, ay - ar, ar * 2, ar * 2);
     ctx.restore();
 
-    // Front half of ring.
-    ctx.strokeStyle = 'rgba(210, 245, 255, 0.88)';
-    ctx.lineWidth = 10;
+    // Ring around Aether.
+    ctx.strokeStyle = 'rgba(195, 240, 255, 0.72)';
+    ctx.lineWidth = 8;
     ctx.beginPath();
-    ctx.ellipse(ax, ay + 4, 146, 30, -0.22, 0, Math.PI);
+    ctx.ellipse(ax, ay + 10, 235, 38, -0.15, Math.PI, Math.PI * 2);
     ctx.stroke();
 
-    // Distant jagged ice ridges along horizon.
-    ctx.fillStyle = '#183d5e';
+    // Jagged ice mountain ridges along horizon.
+    ctx.fillStyle = '#143352';
+    ctx.strokeStyle = 'rgba(140, 215, 255, 0.45)';
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.moveTo(0, HORIZ);
-    for (let x = 0; x <= WIDTH; x += 64) {
-      const peak = 28 + Math.abs(Math.sin(x * 0.015 + 1.2)) * 46;
+    for (let x = 0; x <= WIDTH; x += 52) {
+      const peak = 22 + Math.abs(Math.sin(x * 0.019 + 0.8)) * 44;
       ctx.lineTo(x, HORIZ - peak);
     }
     ctx.lineTo(WIDTH, HORIZ);
     ctx.closePath();
     ctx.fill();
+    ctx.stroke();
   } else if (track.id === 'vesper') {
     // Tidally locked sun-orange left, night-blue right.
     const split = ctx.createLinearGradient(0, 0, WIDTH, 0);
-    split.addColorStop(0, '#ff8c2b');
-    split.addColorStop(0.38, '#a6431e');
-    split.addColorStop(0.52, '#1f2647');
+    split.addColorStop(0, '#a6431e');
+    split.addColorStop(0.38, '#54261c');
+    split.addColorStop(0.55, '#192242');
     split.addColorStop(1, '#060c22');
     ctx.fillStyle = split;
     ctx.fillRect(0, 0, WIDTH, HORIZ);
 
-    const sun = ctx.createRadialGradient(180 + camShift * 0.3, 188, 12, 180 + camShift * 0.3, 188, 120);
-    sun.addColorStop(0, '#fff7d6');
-    sun.addColorStop(0.35, '#ffb020');
-    sun.addColorStop(1, 'rgba(255, 140, 40, 0)');
-    ctx.fillStyle = sun;
-    ctx.beginPath();
-    ctx.arc(180 + camShift * 0.3, 188, 120, 0, Math.PI * 2);
-    ctx.fill();
+    // Layered concentric Solenne sun low on the left.
+    const sx = 200 + camShift * 0.25;
+    const sy = HORIZ;
+    for (const [r, col] of [[155, 'rgba(255, 168, 52, 0.28)'], [120, 'rgba(255, 196, 86, 0.45)'], [84, '#ffcf70'], [56, '#fff4cc']]) {
+      ctx.fillStyle = col;
+      ctx.beginPath();
+      ctx.arc(sx, sy, r, Math.PI, Math.PI * 2);
+      ctx.fill();
+    }
 
-    ctx.fillStyle = 'rgba(220, 240, 255, 0.75)';
-    for (let i = 0; i < 24; i++) {
-      ctx.fillRect(700 + ((i * 73) % 560), 18 + ((i * 41) % 190), 2, 2);
+    ctx.fillStyle = 'rgba(220, 240, 255, 0.8)';
+    for (let i = 0; i < 32; i++) {
+      ctx.fillRect(620 + ((i * 73) % 640), 18 + ((i * 41) % 210), 2, 2);
     }
   } else {
-    // AETHER: Purple/navy space, Solenne low on left, Rime and small moon in sky.
+    // AETHER: Purple/navy space, Solenne low on left, banded gas giant on right, floating soap bubbles.
     const sky = ctx.createLinearGradient(0, 0, 0, HORIZ);
     sky.addColorStop(0, '#090924');
     sky.addColorStop(0.6, '#1c164f');
@@ -111,37 +106,60 @@ export function drawSky(ctx, state) {
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, WIDTH, HORIZ);
 
-    ctx.fillStyle = 'rgba(225, 240, 255, 0.75)';
-    for (let i = 0; i < 36; i++) {
+    ctx.fillStyle = 'rgba(225, 240, 255, 0.78)';
+    for (let i = 0; i < 42; i++) {
       ctx.fillRect((i * 137) % WIDTH, 14 + ((i * 53) % 210), 2, 2);
     }
 
-    const sx = 175 + camShift * 0.3;
-    const sol = ctx.createRadialGradient(sx, 212, 8, sx, 212, 86);
+    // Floating faint soap bubbles in sky.
+    for (const [bx, by, br] of [[310, 140, 22], [440, 96, 14], [780, 108, 18]]) {
+      ctx.strokeStyle = 'rgba(170, 235, 255, 0.22)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.arc(bx, by, br, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+
+    const sx = 185 + camShift * 0.3;
+    const sol = ctx.createRadialGradient(sx, 224, 10, sx, 224, 90);
     sol.addColorStop(0, '#fff2c2');
-    sol.addColorStop(0.4, '#ff9d3b');
+    sol.addColorStop(0.42, '#ff9d3b');
     sol.addColorStop(1, 'rgba(255, 110, 40, 0)');
     ctx.fillStyle = sol;
     ctx.beginPath();
-    ctx.arc(sx, 212, 86, 0, Math.PI * 2);
+    ctx.arc(sx, 224, 90, 0, Math.PI * 2);
     ctx.fill();
 
-    const rx = 860 + camShift * 0.45;
-    ctx.fillStyle = '#9adfff';
+    // Banded gas giant on right.
+    const gx = 925 + camShift * 0.45;
+    const gy = 148;
+    const gr = 56;
+    ctx.save();
     ctx.beginPath();
-    ctx.arc(rx, 118, 28, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#d3b8ff';
+    ctx.arc(gx, gy, gr, 0, Math.PI * 2);
+    ctx.clip();
+    const gGrad = ctx.createLinearGradient(gx, gy - gr, gx, gy + gr);
+    gGrad.addColorStop(0, '#a6d8ef');
+    gGrad.addColorStop(0.3, '#548eb8');
+    gGrad.addColorStop(0.55, '#cfe8f5');
+    gGrad.addColorStop(0.8, '#447096');
+    gGrad.addColorStop(1, '#263f59');
+    ctx.fillStyle = gGrad;
+    ctx.fillRect(gx - gr, gy - gr, gr * 2, gr * 2);
+    ctx.restore();
+
+    // Small companion moon.
+    ctx.fillStyle = '#9b8ec4';
     ctx.beginPath();
-    ctx.arc(rx + 92, 86, 12, 0, Math.PI * 2);
+    ctx.arc(570 + camShift * 0.35, 128, 16, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Ground beside the road (never a flat navy void on Aether).
+  // Ground beside the road.
   if (track.id === 'rime') {
     const g = ctx.createLinearGradient(0, HORIZ, 0, HEIGHT);
-    g.addColorStop(0, '#1e466b');
-    g.addColorStop(1, '#102740');
+    g.addColorStop(0, '#102845');
+    g.addColorStop(1, '#08182e');
     ctx.fillStyle = g;
     ctx.fillRect(0, HORIZ, WIDTH, HEIGHT - HORIZ);
   } else if (track.id === 'vesper') {
@@ -154,7 +172,7 @@ export function drawSky(ctx, state) {
     ctx.fillRect(0, HORIZ, WIDTH, HEIGHT - HORIZ);
   } else {
     const g = ctx.createLinearGradient(0, HORIZ, WIDTH, HEIGHT);
-    g.addColorStop(0, '#1e194d');
+    g.addColorStop(0, '#1e184b');
     g.addColorStop(0.5, '#13244a');
     g.addColorStop(1, '#1f123d');
     ctx.fillStyle = g;
@@ -163,36 +181,80 @@ export function drawSky(ctx, state) {
   ctx.restore();
 }
 
-function drawTrackSign(ctx, sx, sy, scale, text, sub, bg = '#101933', border = '#ffd166') {
-  const w = Math.max(54, scale * 0.64);
-  const h = Math.max(26, scale * 0.28);
+function drawBrakeBoard(ctx, sx, sy, scale, numText) {
+  const w = Math.max(36, scale * 0.42);
+  const h = Math.max(28, scale * 0.32);
   ctx.save();
-  ctx.fillStyle = '#9db4d8';
-  ctx.fillRect(sx - 2.5, sy - h - scale * 0.16, 5, h + scale * 0.16);
-  ctx.fillStyle = bg;
-  ctx.strokeStyle = border;
-  ctx.lineWidth = Math.max(2, scale * 0.018);
+  ctx.fillStyle = '#7e94b8';
+  ctx.fillRect(sx - 2, sy - h - scale * 0.16, 4, h + scale * 0.16);
+  ctx.fillStyle = '#12182b';
+  ctx.strokeStyle = '#ffd166';
+  ctx.lineWidth = Math.max(2, scale * 0.02);
   ctx.beginPath();
-  ctx.roundRect(sx - w / 2, sy - h - scale * 0.18, w, h, 5);
+  ctx.roundRect(sx - w / 2, sy - h - scale * 0.18, w, h, 4);
   ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = '#ffffff';
-  ctx.font = `900 ${Math.max(10, Math.round(h * 0.44))}px system-ui, sans-serif`;
+  ctx.fillStyle = '#ffd166';
+  ctx.font = `900 ${Math.max(12, Math.round(h * 0.56))}px system-ui, sans-serif`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(text, sx, sy - h * 0.64 - scale * 0.18);
-  if (sub) {
-    ctx.fillStyle = border;
-    ctx.font = `800 ${Math.max(8, Math.round(h * 0.28))}px system-ui, sans-serif`;
-    ctx.fillText(sub, sx, sy - h * 0.26 - scale * 0.18);
-  }
+  ctx.fillText(numText, sx, sy - h * 0.5 - scale * 0.18);
+  ctx.restore();
+}
+
+function drawChevronSign(ctx, sx, sy, scale, title, accent, dir = '>>>') {
+  const w = Math.max(66, scale * 0.72);
+  const h = Math.max(44, scale * 0.48);
+  ctx.save();
+  ctx.fillStyle = '#7e94b8';
+  ctx.fillRect(sx - 2.5, sy - h - scale * 0.16, 5, h + scale * 0.16);
+  ctx.fillStyle = '#0c1428';
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = Math.max(2, scale * 0.02);
+  ctx.beginPath();
+  ctx.roundRect(sx - w / 2, sy - h - scale * 0.18, w, h, 6);
+  ctx.fill();
+  ctx.stroke();
+
+  ctx.fillStyle = accent;
+  ctx.font = `900 ${Math.max(11, Math.round(h * 0.34))}px system-ui, sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(dir, sx, sy - h * 0.72 - scale * 0.18);
+
+  ctx.fillStyle = '#ffffff';
+  ctx.font = `900 ${Math.max(9, Math.round(h * 0.24))}px system-ui, sans-serif`;
+  ctx.fillText(title, sx, sy - h * 0.32 - scale * 0.18);
+  ctx.restore();
+}
+
+function drawIceCrystal(ctx, sx, sy, scale) {
+  const ch = scale * 0.85;
+  const cw = scale * 0.20;
+  ctx.save();
+  const grad = ctx.createLinearGradient(sx - cw, sy - ch, sx + cw, sy);
+  grad.addColorStop(0, '#eefaff');
+  grad.addColorStop(0.5, '#8fd8ff');
+  grad.addColorStop(1, '#3986bd');
+  ctx.fillStyle = grad;
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.moveTo(sx, sy - ch);
+  ctx.lineTo(sx + cw, sy - ch * 0.22);
+  ctx.lineTo(sx + cw * 0.7, sy);
+  ctx.lineTo(sx - cw * 0.7, sy);
+  ctx.lineTo(sx - cw, sy - ch * 0.22);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
   ctx.restore();
 }
 
 export function drawWand(ctx, sx, sy, scale, roadHalfW) {
   const archW = roadHalfW * scale * 1.15;
-  const archH = scale * 1.48;
+  const archH = scale * 1.52;
 
   ctx.save();
   // Checkered line on the film at the wand.
@@ -204,13 +266,13 @@ export function drawWand(ctx, sx, sy, scale, roadHalfW) {
 
   // Soap-film string & gold hoop arch.
   ctx.strokeStyle = '#ffd166';
-  ctx.lineWidth = Math.max(5, scale * 0.06);
+  ctx.lineWidth = Math.max(5, scale * 0.065);
   ctx.beginPath();
   ctx.ellipse(sx, sy - archH * 0.42, archW * 0.92, archH * 0.56, 0, Math.PI, Math.PI * 2);
   ctx.stroke();
 
-  ctx.strokeStyle = 'rgba(130, 240, 255, 0.9)';
-  ctx.lineWidth = Math.max(2.5, scale * 0.03);
+  ctx.strokeStyle = 'rgba(130, 240, 255, 0.92)';
+  ctx.lineWidth = Math.max(2.5, scale * 0.032);
   ctx.beginPath();
   ctx.ellipse(sx, sy - archH * 0.42, archW * 0.86, archH * 0.51, 0, Math.PI, Math.PI * 2);
   ctx.stroke();
@@ -226,8 +288,8 @@ export function drawWand(ctx, sx, sy, scale, roadHalfW) {
   }
 
   // "WAND · FINISH" banner label.
-  const bw = Math.max(128, scale * 1.12);
-  const bh = Math.max(26, scale * 0.24);
+  const bw = Math.max(132, scale * 1.15);
+  const bh = Math.max(26, scale * 0.25);
   ctx.fillStyle = 'rgba(10, 14, 28, 0.94)';
   ctx.strokeStyle = '#ffd166';
   ctx.lineWidth = 2;
@@ -287,57 +349,65 @@ export function drawRoad(ctx, state) {
     const sheen = far.segIdx % 4 === 0;
     const isFringe = track.fringeZones.some(([a, b]) => far.segIdx >= a && far.segIdx <= b);
 
-    // Wide iridescent film ground + road surface.
-    let roadColor = alt ? '#231e52' : sheen ? '#1d2b59' : '#18224a';
-    let kerbL = alt ? '#2ee6d6' : '#ffffff';
-    let kerbR = alt ? '#ff4fd8' : '#ffffff';
-
-    if (track.id === 'rime') {
-      roadColor = alt ? '#b9e3fa' : '#9ed1f0';
-      kerbL = alt ? '#ffffff' : '#5bc0f5';
-      kerbR = kerbL;
-    } else if (track.id === 'vesper') {
-      roadColor = alt ? '#362a42' : '#292136';
-      kerbL = alt ? '#ff9d2e' : '#ffd166';
-      kerbR = alt ? '#3a78ff' : '#8ec5ff';
-    }
-
-    // Road quad.
-    ctx.fillStyle = roadColor;
-    ctx.beginPath();
-    ctx.moveTo(far.sx - far.roadW, far.sy);
-    ctx.lineTo(far.sx + far.roadW, far.sy);
-    ctx.lineTo(near.sx + near.roadW, near.sy);
-    ctx.lineTo(near.sx - near.roadW, near.sy);
-    ctx.closePath();
-    ctx.fill();
-
-    // Subtle moving soap-film sheen on Aether.
-    if (track.id === 'aether' && sheen) {
-      ctx.fillStyle = 'rgba(61, 242, 255, 0.08)';
+    if (track.id === 'vesper') {
+      // VESPER: Left half warm amber/brown, right half night-blue, bright SEAM down middle.
+      ctx.fillStyle = alt ? '#8f593c' : '#7a4b32';
       ctx.beginPath();
-      ctx.moveTo(far.sx - far.roadW * 0.7, far.sy);
-      ctx.lineTo(far.sx + far.roadW * 0.4, far.sy);
-      ctx.lineTo(near.sx + near.roadW * 0.4, near.sy);
-      ctx.lineTo(near.sx - near.roadW * 0.7, near.sy);
+      ctx.moveTo(far.sx - far.roadW, far.sy);
+      ctx.lineTo(far.sx, far.sy);
+      ctx.lineTo(near.sx, near.sy);
+      ctx.lineTo(near.sx - near.roadW, near.sy);
+      ctx.closePath();
+      ctx.fill();
+
+      ctx.fillStyle = alt ? '#1d2d6e' : '#152254';
+      ctx.beginPath();
+      ctx.moveTo(far.sx, far.sy);
+      ctx.lineTo(far.sx + far.roadW, far.sy);
+      ctx.lineTo(near.sx + near.roadW, near.sy);
+      ctx.lineTo(near.sx, near.sy);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      const roadColor = track.id === 'rime'
+        ? (alt ? '#a9d7f2' : '#94c5e3')
+        : (alt ? '#221d52' : sheen ? '#1d2a5c' : '#182147');
+
+      ctx.fillStyle = roadColor;
+      ctx.beginPath();
+      ctx.moveTo(far.sx - far.roadW, far.sy);
+      ctx.lineTo(far.sx + far.roadW, far.sy);
+      ctx.lineTo(near.sx + near.roadW, near.sy);
+      ctx.lineTo(near.sx - near.roadW, near.sy);
       ctx.closePath();
       ctx.fill();
     }
 
     // Rime dark-blue ice cracks on the frozen film.
-    if (track.id === 'rime' && far.segIdx % 5 === 0) {
-      ctx.strokeStyle = 'rgba(24, 72, 118, 0.55)';
+    if (track.id === 'rime' && far.segIdx % 4 === 0) {
+      ctx.strokeStyle = 'rgba(30, 82, 130, 0.55)';
       ctx.lineWidth = Math.max(1.2, far.scale * 0.015);
       ctx.beginPath();
       ctx.moveTo(far.sx - far.roadW * 0.65, far.sy);
-      ctx.lineTo(near.sx - near.roadW * 0.15, near.sy);
-      ctx.lineTo(near.sx + near.roadW * 0.35, near.sy);
+      ctx.lineTo(near.sx - far.roadW * 0.15, near.sy);
+      ctx.lineTo(near.sx + far.roadW * 0.35, near.sy);
       ctx.stroke();
     }
 
     // Left & right kerbs with rumble strips.
     const kwFar = far.roadW * 0.11;
     const kwNear = near.roadW * 0.11;
+    const kerbL = track.id === 'rime'
+      ? (alt ? '#ffffff' : '#58b8f0')
+      : track.id === 'vesper'
+        ? (alt ? '#ff9d2e' : '#ffd166')
+        : (alt ? '#2ee6d6' : '#ffffff');
+    const kerbR = track.id === 'rime'
+      ? (alt ? '#ffffff' : '#58b8f0')
+      : track.id === 'vesper'
+        ? (alt ? '#3a78ff' : '#8ec5ff')
+        : (alt ? '#ff4fd8' : '#ffd166');
+
     ctx.fillStyle = kerbL;
     ctx.beginPath();
     ctx.moveTo(far.sx - far.roadW - kwFar, far.sy);
@@ -356,10 +426,10 @@ export function drawRoad(ctx, state) {
     ctx.closePath();
     ctx.fill();
 
-    // Vesper close canyon walls with lit caps (warm left, cold right).
+    // Vesper close walls with lit caps (warm left, cold right).
     if (track.hasWalls) {
-      const wallH_far = far.scale * 0.68;
-      const wallH_near = near.scale * 0.68;
+      const wallH_far = far.scale * 0.56;
+      const wallH_near = near.scale * 0.56;
       ctx.fillStyle = alt ? '#b8501c' : '#8f3812';
       ctx.beginPath();
       ctx.moveTo(far.sx - far.roadW - kwFar, far.sy);
@@ -369,9 +439,8 @@ export function drawRoad(ctx, state) {
       ctx.closePath();
       ctx.fill();
 
-      // Warm lit cap on left wall.
-      ctx.strokeStyle = '#ffbe55';
-      ctx.lineWidth = Math.max(2, far.scale * 0.025);
+      ctx.strokeStyle = '#ffcf70';
+      ctx.lineWidth = Math.max(2.5, far.scale * 0.03);
       ctx.beginPath();
       ctx.moveTo(far.sx - far.roadW - kwFar, far.sy - wallH_far);
       ctx.lineTo(near.sx - near.roadW - kwNear, near.sy - wallH_near);
@@ -386,25 +455,24 @@ export function drawRoad(ctx, state) {
       ctx.closePath();
       ctx.fill();
 
-      // Cold lit cap on right wall.
-      ctx.strokeStyle = '#7ac6ff';
+      ctx.strokeStyle = '#8ad4ff';
       ctx.beginPath();
       ctx.moveTo(far.sx + far.roadW + kwFar, far.sy - wallH_far);
       ctx.lineTo(near.sx + near.roadW + kwNear, near.sy - wallH_near);
       ctx.stroke();
 
       // Bright center SEAM line on Vesper.
-      ctx.fillStyle = alt ? '#ffe28a' : '#ffae2b';
+      ctx.fillStyle = '#fff0b3';
       ctx.beginPath();
-      ctx.moveTo(far.sx - far.roadW * 0.07, far.sy);
-      ctx.lineTo(far.sx + far.roadW * 0.07, far.sy);
-      ctx.lineTo(near.sx + near.roadW * 0.07, near.sy);
-      ctx.lineTo(near.sx - near.roadW * 0.07, near.sy);
+      ctx.moveTo(far.sx - far.roadW * 0.06, far.sy);
+      ctx.lineTo(far.sx + far.roadW * 0.06, far.sy);
+      ctx.lineTo(near.sx + near.roadW * 0.06, near.sy);
+      ctx.lineTo(near.sx - near.roadW * 0.06, near.sy);
       ctx.closePath();
       ctx.fill();
     }
 
-    // Aether WIDE rainbow FRINGE band on OUTER (right) lane (~22-25% of road width).
+    // Aether WIDE rainbow FRINGE band on OUTER (right) lane (~24% of road width).
     if (track.id === 'aether' && isFringe) {
       const fColors = ['#ff4fd8', '#ffd166', '#2ee6d6', '#7b5cff'];
       for (let c = 0; c < fColors.length; c++) {
@@ -440,9 +508,9 @@ export function drawRoad(ctx, state) {
       }
     }
 
-    // Center chevron / dashed marks rushing toward camera.
+    // Center dashed marks rushing toward camera.
     if (alt && track.id !== 'vesper') {
-      ctx.fillStyle = track.id === 'rime' ? 'rgba(255, 255, 255, 0.82)' : 'rgba(140, 245, 255, 0.65)';
+      ctx.fillStyle = track.id === 'rime' ? 'rgba(255, 255, 255, 0.88)' : 'rgba(180, 238, 255, 0.72)';
       ctx.beginPath();
       ctx.moveTo(far.sx - far.roadW * 0.035, far.sy);
       ctx.lineTo(far.sx + far.roadW * 0.035, far.sy);
@@ -452,14 +520,13 @@ export function drawRoad(ctx, state) {
       ctx.fill();
     }
 
-    // Trackside props: ice crystals on Rime, brake boards & corner signs, and Wand arch.
     if (track.id === 'rime' && far.segIdx % 6 === 0) {
       propsToDraw.push({ kind: 'crystal', slice: far });
     }
     for (const c of track.corners) {
       if (c.boards && far.segIdx === c.start - 10) propsToDraw.push({ kind: 'board', slice: far, label: String(c.boards[0]) });
       if (c.boards && far.segIdx === c.start - 5) propsToDraw.push({ kind: 'board', slice: far, label: String(c.boards[1]) });
-      if (c.signSeg && far.segIdx === c.signSeg) propsToDraw.push({ kind: 'sign', slice: far, label: c.name.toUpperCase(), sub: c.id });
+      if (c.signSeg && far.segIdx === c.signSeg) propsToDraw.push({ kind: 'sign', slice: far, label: c.name.toUpperCase() });
     }
     if (far.segIdx === track.wandSeg && far.i > 1) {
       propsToDraw.push({ kind: 'wand', slice: far });
@@ -469,22 +536,13 @@ export function drawRoad(ctx, state) {
   for (const prop of propsToDraw) {
     const s = prop.slice;
     if (prop.kind === 'crystal') {
-      const ch = s.scale * 0.72;
-      const cw = s.scale * 0.18;
-      for (const side of [-1, 1]) {
-        const cxp = s.sx + side * (s.roadW * 1.28);
-        ctx.fillStyle = 'rgba(180, 238, 255, 0.88)';
-        ctx.beginPath();
-        ctx.moveTo(cxp, s.sy - ch);
-        ctx.lineTo(cxp + cw, s.sy);
-        ctx.lineTo(cxp - cw, s.sy);
-        ctx.closePath();
-        ctx.fill();
-      }
+      drawIceCrystal(ctx, s.sx - s.roadW * 1.32, s.sy, s.scale);
+      drawIceCrystal(ctx, s.sx + s.roadW * 1.32, s.sy, s.scale);
     } else if (prop.kind === 'board') {
-      drawTrackSign(ctx, s.sx - s.roadW * 1.26, s.sy, s.scale, prop.label, 'BRAKE', '#1a0e18', '#ff4b5c');
+      drawBrakeBoard(ctx, s.sx - s.roadW * 1.24, s.sy, s.scale, prop.label);
     } else if (prop.kind === 'sign') {
-      drawTrackSign(ctx, s.sx - s.roadW * 1.32, s.sy, s.scale, prop.label, prop.sub, '#0b142c', track.accent);
+      const dir = track.id === 'vesper' ? '<<<' : '>>>';
+      drawChevronSign(ctx, s.sx + s.roadW * 1.28, s.sy, s.scale, prop.label, track.accent, dir);
     } else if (prop.kind === 'wand') {
       drawWand(ctx, s.sx, s.sy, s.scale, s.halfW);
     }

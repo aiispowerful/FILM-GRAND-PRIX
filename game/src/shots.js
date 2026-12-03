@@ -108,7 +108,7 @@ export function stageShot(name, game) {
     return { screen: SCREEN_WIN };
   }
 
-  // Default: 'aether' (cover shot) — mid-race on Equator Circuit approaching Darkside Hairpin (100/50 boards at 58/63, sign at 70).
+  // Default: 'aether' (cover shot) — mid-race on Equator Circuit approaching Darkside Hairpin (100/50 boards on left, sign on right).
   game.loadTrack('aether', false);
   state.screen = SCREEN_PLAY;
   state.player.lap = 2;
@@ -117,8 +117,9 @@ export function stageShot(name, game) {
   state.elapsed = 42.18;
   state.player.bestLapTime = 29.42;
   state.player.ridingFringe = true;
-  state.player.lean = -0.22;
+  state.player.lean = -0.18;
   state.callout = 'FRINGE BOOST · EARLY BRAKE +0.28s';
-  stageRacePack(state, 54, 0.72, [2.1, 3.9, 5.4, 1.4, 6.8, 3.1, -0.9]);
+  stageRacePack(state, 55, 0.68, [2.8, 4.4, 5.9, 1.9, 7.2, 3.6, -1.1]);
+  state.crafts.filter((c) => !c.isPlayer).forEach((r, i) => { r.x = -0.38 + (i % 3) * 0.24; });
   return { screen: SCREEN_PLAY };
 }

@@ -6,7 +6,7 @@ import { drawDynGraph, drawMinimap } from './minimap.js';
 
 export function createSelectState() {
   return {
-    level: 0, // 0=galaxy, 1=system, 2=planet, 3=track
+    level: 0,
     galaxyIdx: 0,
     systemIdx: 0,
     planetIdx: 0,
@@ -20,7 +20,6 @@ export function stepSelectAction(sel, dir, confirm, back) {
     if (sel.level > 0) sel.level -= 1;
     return null;
   }
-
   if (sel.level === 0) {
     if (dir !== 0) sel.galaxyIdx = (sel.galaxyIdx + dir + GALAXIES.length) % GALAXIES.length;
     if (confirm && !GALAXIES[sel.galaxyIdx].locked) sel.level = 1;
@@ -36,15 +35,50 @@ export function stepSelectAction(sel, dir, confirm, back) {
       sel.level = 3;
     }
   } else if (sel.level === 3) {
-    const openTracks = TRACK_CARDS;
-    if (dir !== 0) sel.trackIdx = (sel.trackIdx + dir + openTracks.length) % openTracks.length;
-    const card = openTracks[sel.trackIdx];
+    if (dir !== 0) sel.trackIdx = (sel.trackIdx + dir + TRACK_CARDS.length) % TRACK_CARDS.length;
+    const card = TRACK_CARDS[sel.trackIdx];
     if (confirm && card && !card.locked) {
       sel.selectedTrackId = card.id;
-      return card.id; // Start race!
+      return card.id;
     }
   }
   return null;
+}
+
+function drawSpiralGalaxy(ctx, cx, cy, r, coreCol, armCol) {
+  ctx.save();
+  for (let arm = 0; arm < 2; arm++) {
+    for (let i = 0; i < 90; i++) {
+      const t = i / 90;
+      const angle = arm * Math.PI + t * 5.2 + (i % 3) * 0.14;
+      const dist = t * r;
+      const px = cx + Math.cos(angle) * dist;
+      const py = cy + Math.sin(angle) * dist * 0.56;
+      ctx.fillStyle = t < 0.35 ? coreCol : armCol;
+      ctx.globalAlpha = 1 - t * 0.65;
+      ctx.beginPath();
+      ctx.arc(px, py, 1.5 + (1 - t) * 2.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+}
+
+function drawBandedAether(ctx, cx, cy, r) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.clip();
+  const g = ctx.createLinearGradient(cx, cy - r, cx, cy + r);
+  g.addColorStop(0, '#462678');
+  g.addColorStop(0.25, '#9d58d8');
+  g.addColorStop(0.45, '#3ee6de');
+  g.addColorStop(0.65, '#723da6');
+  g.addColorStop(0.85, '#c466ba');
+  g.addColorStop(1, '#291547');
+  ctx.fillStyle = g;
+  ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+  ctx.restore();
 }
 
 export function drawSelectScreen(ctx, sel) {
@@ -52,167 +86,126 @@ export function drawSelectScreen(ctx, sel) {
   ctx.fillStyle = '#070b1a';
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-  // Breadcrumb header.
-  const crumbs = ['1 GALAXY', '2 SOLAR SYSTEM', '3 PLANET', '4 TRACK'];
-  ctx.fillStyle = '#0c132b';
-  ctx.fillRect(0, 0, WIDTH, 64);
-  ctx.strokeStyle = 'rgba(110, 212, 255, 0.25)';
-  ctx.beginPath();
-  ctx.moveTo(0, 64);
-  ctx.lineTo(WIDTH, 64);
-  ctx.stroke();
-
-  let cx = 36;
-  ctx.textBaseline = 'middle';
-  for (let i = 0; i < crumbs.length; i++) {
-    const active = i === sel.level;
-    ctx.fillStyle = active ? '#2ee6d6' : i < sel.level ? '#dceaff' : '#566b8f';
-    ctx.font = active ? '900 18px system-ui, sans-serif' : '700 16px system-ui, sans-serif';
-    ctx.fillText(crumbs[i], cx, 32);
-    cx += ctx.measureText(crumbs[i]).width + 18;
-    if (i < 3) {
-      ctx.fillStyle = '#485d80';
-      ctx.fillText('→', cx, 32);
-      cx += 28;
-    }
+  // Starfield.
+  ctx.fillStyle = 'rgba(210, 232, 255, 0.55)';
+  for (let i = 0; i < 60; i++) {
+    ctx.fillRect((i * 197) % WIDTH, (i * 89) % HEIGHT, 1.5, 1.5);
   }
 
-  ctx.textAlign = 'right';
-  ctx.fillStyle = '#9ec0e6';
-  ctx.font = '700 14px system-ui, sans-serif';
-  ctx.fillText('ARROWS Move  ·  ENTER Open / Start  ·  ESC Back', WIDTH - 32, 32);
-  ctx.textAlign = 'left';
+  // Breadcrumb pill header.
+  const crumbs = [
+    { num: '1', label: 'GALAXY', val: sel.level > 0 ? 'HALCYON VEIL' : 'choose...' },
+    { num: '2', label: 'SOLAR SYSTEM', val: sel.level > 1 ? 'SOLENNE' : sel.level === 1 ? 'choose...' : '—' },
+    { num: '3', label: 'PLANET', val: sel.level > 2 ? 'AETHER' : sel.level === 2 ? 'choose...' : '—' },
+    { num: '4', label: 'TRACK', val: sel.level === 3 ? 'choose...' : '—' },
+  ];
 
-  // Left map panel (x=32..750) + Right info card (x=776..1248).
-  ctx.fillStyle = 'rgba(11, 18, 40, 0.9)';
-  ctx.strokeStyle = 'rgba(46, 230, 214, 0.35)';
+  for (let i = 0; i < 4; i++) {
+    const bx = 34 + i * 308;
+    const by = 14;
+    const bw = 286;
+    const bh = 48;
+    const active = i === sel.level;
+    ctx.fillStyle = active ? '#2ee6d6' : 'rgba(11, 18, 40, 0.9)';
+    ctx.strokeStyle = active ? '#2ee6d6' : 'rgba(130, 225, 255, 0.35)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(bx, by, bw, bh, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = active ? '#06141c' : '#2ee6d6';
+    ctx.font = '900 11px system-ui, sans-serif';
+    ctx.fillText(`${crumbs[i].num}  ${crumbs[i].label}`, bx + 14, by + 16);
+
+    ctx.fillStyle = active ? '#06141c' : '#e6f2ff';
+    ctx.font = '900 15px system-ui, sans-serif';
+    ctx.fillText(crumbs[i].val, bx + 14, by + 35);
+  }
+
+  // Right info card.
+  ctx.fillStyle = 'rgba(10, 16, 36, 0.92)';
+  ctx.strokeStyle = 'rgba(46, 230, 214, 0.45)';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.roundRect(32, 86, 720, 602, 16);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.roundRect(776, 86, 472, 602, 16);
+  ctx.roundRect(850, 88, 396, 586, 16);
   ctx.fill();
   ctx.stroke();
 
   if (sel.level === 0) {
-    // 1. GALAXY STAR MAP
-    const gx = [240, 520, 390];
-    const gy = [280, 250, 490];
+    const gx = [285, 620, 600];
+    const gy = [370, 230, 510];
+    const cols = [['#fff5d6', '#3ee6de'], ['#fff0c2', '#ff8c42'], ['#ffffff', '#8af5b8']];
     for (let i = 0; i < GALAXIES.length; i++) {
       const g = GALAXIES[i];
-      const active = i === sel.galaxyIdx;
-      ctx.fillStyle = g.locked ? 'rgba(80, 95, 130, 0.25)' : 'rgba(46, 230, 214, 0.22)';
-      ctx.strokeStyle = active ? '#ffd166' : g.locked ? '#4d5d7a' : '#2ee6d6';
-      ctx.lineWidth = active ? 3 : 1.5;
+      drawSpiralGalaxy(ctx, gx[i], gy[i], i === 0 ? 155 : 96, cols[i][0], cols[i][1]);
+      ctx.fillStyle = i === sel.galaxyIdx ? '#2ee6d6' : 'rgba(10, 16, 36, 0.9)';
+      ctx.strokeStyle = i === sel.galaxyIdx ? '#2ee6d6' : 'rgba(130, 225, 255, 0.4)';
       ctx.beginPath();
-      ctx.arc(gx[i], gy[i], 68, 0, Math.PI * 2);
+      ctx.roundRect(gx[i] - 82, gy[i] + (i === 0 ? 120 : 72), 164, 30, 8);
       ctx.fill();
       ctx.stroke();
-
+      ctx.fillStyle = i === sel.galaxyIdx ? '#06141c' : '#ffffff';
+      ctx.font = '900 13px system-ui, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '900 16px system-ui, sans-serif';
-      ctx.fillText(g.name, gx[i], gy[i] - 6);
-      if (g.locked) {
-        ctx.fillStyle = '#ff6b7a';
-        ctx.font = '800 11px system-ui, sans-serif';
-        ctx.fillText(`LOCKED · ${g.lockReason}`, gx[i], gy[i] + 16);
-      }
+      ctx.fillText(g.locked ? `${g.name} · LOCKED` : g.name, gx[i], gy[i] + (i === 0 ? 140 : 92));
     }
     const g = GALAXIES[sel.galaxyIdx];
     drawInfoCard(ctx, g.name, g.subtitle, [
       `RECORD: ${g.record}`,
       'SYSTEMS: SOLENNE (OPEN) · KITE GATE (LOCKED) · MERIDIAN WELL (LOCKED)',
       'OPEN WORLDS: AETHER · RIME · VESPER',
-    ], g.locked ? `LOCKED (${g.lockReason})` : 'ENTER TO OPEN GALAXY');
+    ], g.locked ? `LOCKED (${g.lockReason})` : 'ENTER ▶');
   } else if (sel.level === 1) {
-    // 2. SOLAR SYSTEM (SOLENNE)
-    ctx.fillStyle = '#ff9a2e';
+    ctx.fillStyle = '#ffdf9e';
     ctx.beginPath();
-    ctx.arc(165, 388, 56, 0, Math.PI * 2);
+    ctx.arc(135, 390, 60, 0, Math.PI * 2);
     ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.font = '900 14px system-ui, sans-serif';
-    ctx.textAlign = 'center';
-    ctx.fillText('SOLENNE', 165, 462);
-
-    const px = [340, 480, 595, 680];
-    const pr = [36, 24, 22, 18];
-    for (let i = 0; i < PLANETS.length; i++) {
-      const p = PLANETS[i];
-      ctx.strokeStyle = 'rgba(130, 200, 255, 0.2)';
-      ctx.beginPath();
-      ctx.arc(165, 388, px[i] - 165, -0.7, 0.7);
-      ctx.stroke();
-
-      ctx.fillStyle = p.locked ? '#3c4a66' : p.accent;
-      ctx.beginPath();
-      ctx.arc(px[i], 388, pr[i], 0, Math.PI * 2);
-      ctx.fill();
-      if (i === 0) {
-        ctx.strokeStyle = '#9cf5ff';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.ellipse(px[i], 388, 52, 12, -0.25, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '800 12px system-ui, sans-serif';
-      ctx.fillText(p.name, px[i], 446);
-    }
+    drawBandedAether(ctx, 410, 410, 68);
+    ctx.strokeStyle = 'rgba(200, 240, 255, 0.75)';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.ellipse(410, 410, 128, 22, 0, 0, Math.PI * 2);
+    ctx.stroke();
     const sys = SYSTEMS[sel.systemIdx];
     drawInfoCard(ctx, sys.name, sys.subtitle, [
-      'AETHER: Ringed gas giant + moon RIME (Wide film, +48% fringe)',
+      'AETHER: Storm-banded giant + moon RIME (Wide film, +48% fringe)',
       'VESPER: Tidally locked seam world (Narrow film, close walls)',
       'CINDER & TALLOW: Locked until Solenne Cup progress',
-    ], sys.locked ? `LOCKED (${sys.lockReason})` : 'ENTER TO SELECT PLANET');
+    ], sys.locked ? `LOCKED (${sys.lockReason})` : 'ENTER ▶');
   } else if (sel.level === 2) {
-    // 3. PLANET VIEW
-    const p = PLANETS[sel.planetIdx];
-    ctx.fillStyle = p.accent;
+    drawBandedAether(ctx, 370, 390, 160);
+    ctx.strokeStyle = '#2ee6d6';
+    ctx.lineWidth = 5;
     ctx.beginPath();
-    ctx.arc(390, 380, 126, 0, Math.PI * 2);
-    ctx.fill();
-    if (p.id === 'aether') {
-      ctx.strokeStyle = '#ff4fd8';
-      ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.ellipse(390, 380, 44, 126, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.strokeStyle = '#2ee6d6';
-      ctx.beginPath();
-      ctx.ellipse(390, 380, 126, 36, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.fillStyle = '#6ed4ff';
-      ctx.beginPath();
-      ctx.arc(590, 230, 34, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.font = '800 13px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('RIME MOON', 590, 278);
-    }
+    ctx.ellipse(370, 390, 200, 38, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = '#ff4fd8';
+    ctx.beginPath();
+    ctx.ellipse(370, 390, 52, 160, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    const p = PLANETS[sel.planetIdx];
     drawInfoCard(ctx, p.name, p.type, [
       `FILM WIDTH: ${p.stats.width}`,
       `FRINGE: ${p.stats.fringe}`,
       `DRAIN: ${p.stats.drain}  ·  CORNERS: ${p.stats.corners}`,
-      'TRACKS: EQUATOR CIRCUIT (OPEN), MERIDIAN LOOP (LOCKED), RIME (OPEN)',
-    ], p.locked ? `LOCKED (${p.lockReason})` : 'ENTER TO PICK TRACK');
+    ], p.locked ? `LOCKED (${p.lockReason})` : 'ENTER ▶');
   } else {
-    // 4. TRACK LOCK-IN
     const card = TRACK_CARDS[sel.trackIdx];
     const tObj = buildTrack(card.locked ? 'aether' : card.id);
-    drawMinimap(ctx, { track: tObj, crafts: null }, 56, 112, 672, 390, true);
-    drawDynGraph(ctx, tObj, 56, 520, 672, 144);
+    drawMinimap(ctx, { track: tObj, crafts: null }, 36, 92, 788, 396, true);
+    drawDynGraph(ctx, tObj, 36, 506, 788, 166);
     drawInfoCard(ctx, `${card.worldName} · ${card.name}`, `${card.difficulty}  ·  ${card.simLengthKm}`, [
       card.howItPlays,
-      `3 LAPS · 8 RIVALS · WAND FINISH`,
+      '3 LAPS · 8 RIVALS · WAND FINISH',
       `BEST LAP: ${card.simBestLap}   ·   BEST RACE: ${card.simBestRace}`,
-    ], card.locked ? `LOCKED (${card.lockReason})` : 'ENTER · START RACE');
+    ], card.locked ? `LOCKED (${card.lockReason})` : 'START RACE');
   }
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = '#9ec0e6';
+  ctx.font = '700 13px system-ui, sans-serif';
+  ctx.fillText('ARROWS choose  ·  ENTER open / start  ·  ESC back', 34, HEIGHT - 18);
   ctx.restore();
 }
 
@@ -221,40 +214,40 @@ function drawInfoCard(ctx, title, sub, lines, cta) {
   ctx.textAlign = 'left';
   ctx.textBaseline = 'top';
   ctx.fillStyle = '#2ee6d6';
-  ctx.font = '800 13px system-ui, sans-serif';
-  ctx.fillText(sub.toUpperCase(), 804, 118);
+  ctx.font = '800 12px system-ui, sans-serif';
+  ctx.fillText(sub.toUpperCase(), 878, 114);
 
   ctx.fillStyle = '#ffffff';
-  ctx.font = '900 30px system-ui, sans-serif';
-  ctx.fillText(title, 804, 144);
+  ctx.font = '900 26px system-ui, sans-serif';
+  ctx.fillText(title, 878, 138);
 
-  let y = 206;
+  let y = 194;
   ctx.fillStyle = '#cde2fa';
-  ctx.font = '600 15px system-ui, sans-serif';
+  ctx.font = '600 14px system-ui, sans-serif';
   for (const text of lines) {
     const words = text.split(' ');
     let line = '';
     for (const w of words) {
       const test = line ? `${line} ${w}` : w;
-      if (ctx.measureText(test).width > 416) {
-        ctx.fillText(line, 804, y);
+      if (ctx.measureText(test).width > 344) {
+        ctx.fillText(line, 878, y);
         line = w;
-        y += 22;
+        y += 20;
       } else line = test;
     }
     if (line) {
-      ctx.fillText(line, 804, y);
-      y += 32;
+      ctx.fillText(line, 878, y);
+      y += 28;
     }
   }
 
-  ctx.fillStyle = cta.startsWith('LOCKED') ? '#3c4a66' : '#ffd166';
+  ctx.fillStyle = cta.startsWith('LOCKED') ? '#3c4a66' : '#2ee6d6';
   ctx.beginPath();
-  ctx.roundRect(804, 608, 416, 52, 10);
+  ctx.roundRect(878, 602, 344, 48, 10);
   ctx.fill();
-  ctx.fillStyle = cta.startsWith('LOCKED') ? '#b0bdd6' : '#080c18';
-  ctx.font = '900 18px system-ui, sans-serif';
+  ctx.fillStyle = cta.startsWith('LOCKED') ? '#b0bdd6' : '#06141c';
+  ctx.font = '900 17px system-ui, sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText(cta, 1012, 624);
+  ctx.fillText(cta, 1050, 617);
   ctx.restore();
 }
