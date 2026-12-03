@@ -1,23 +1,27 @@
-// Keyboard and mouse/pointer controls for MENISCUS.
+// Keyboard and mouse/pointer controls for world select and pseudo-3D chase-cam racing.
 
 export const ACTION_CONFIRM = 1 << 0;
-export const ACTION_PAUSE = 1 << 1;
+export const ACTION_BACK = 1 << 1;
 export const ACTION_RESTART = 1 << 2;
+export const ACTION_LEFT = 1 << 3;
+export const ACTION_RIGHT = 1 << 4;
 
 export function createInput(canvas) {
   const keys = new Set();
   let actions = 0;
   let pointerActive = false;
-  let pointerY = 0;
+  let pointerX = 0;
 
   function onKeyDown(e) {
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
       e.preventDefault();
     }
     if (!keys.has(e.code)) {
-      if (e.code === 'Space' || e.code === 'Enter') actions |= ACTION_CONFIRM;
-      if (e.code === 'KeyP' || e.code === 'Escape') actions |= ACTION_PAUSE;
+      if (e.code === 'Enter' || e.code === 'Space') actions |= ACTION_CONFIRM;
+      if (e.code === 'Escape') actions |= ACTION_BACK;
       if (e.code === 'KeyR') actions |= ACTION_RESTART;
+      if (e.code === 'ArrowLeft' || e.code === 'KeyA' || e.code === 'ArrowUp') actions |= ACTION_LEFT;
+      if (e.code === 'ArrowRight' || e.code === 'KeyD' || e.code === 'ArrowDown') actions |= ACTION_RIGHT;
     }
     keys.add(e.code);
   }
@@ -28,8 +32,8 @@ export function createInput(canvas) {
 
   function updatePointer(e) {
     const rect = canvas.getBoundingClientRect();
-    if (!rect.height) return;
-    pointerY = ((e.clientY - rect.top) / rect.height) * 2 - 1; // -1 top .. +1 bottom
+    if (!rect.width) return;
+    pointerX = ((e.clientX - rect.left) / rect.width) * 2 - 1;
   }
 
   function onPointerDown(e) {
@@ -54,20 +58,16 @@ export function createInput(canvas) {
 
   return {
     controls() {
-      let throttle = 0;
-      if (keys.has('ArrowRight') || keys.has('KeyD')) throttle += 1;
-      if (keys.has('ArrowLeft') || keys.has('KeyA')) throttle -= 1;
-
-      let latInput = 0;
-      if (keys.has('ArrowUp') || keys.has('KeyW')) latInput += 1;
-      if (keys.has('ArrowDown') || keys.has('KeyS')) latInput -= 1;
-
-      if (pointerActive && Math.abs(pointerY) > 0.14) {
-        latInput = -Math.max(-1, Math.min(1, pointerY * 1.4));
+      let steer = 0;
+      if (keys.has('ArrowLeft') || keys.has('KeyA')) steer -= 1;
+      if (keys.has('ArrowRight') || keys.has('KeyD')) steer += 1;
+      if (pointerActive && Math.abs(pointerX) > 0.12) {
+        steer = Math.max(-1, Math.min(1, pointerX * 1.4));
       }
-
+      const dive = keys.has('KeyW') || keys.has('ArrowUp');
+      const brake = keys.has('KeyS') || keys.has('ArrowDown');
       const boost = keys.has('Space') || keys.has('ShiftLeft') || keys.has('ShiftRight') || pointerActive;
-      return { throttle, latInput, boost };
+      return { steer, dive, brake, boost };
     },
     takeActions() {
       const out = actions;

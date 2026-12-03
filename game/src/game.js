@@ -1,93 +1,88 @@
-// Game state orchestrator: title, start-grid countdown, race, pause, win, miss-wand, and pop.
-import { TOTAL_LAPS } from './config.js';
-import { createBubble } from './bubble.js';
-import { createPlayer } from './vehicle.js';
-import { createRivals } from './rivals.js';
-import {
-  EVENT_FRINGE,
-  EVENT_LAP,
-  EVENT_MISS_WAND,
-  EVENT_POP,
-  EVENT_WIN,
-  stepRace,
-} from './physics.js';
-import { stepRivals } from './rivals.js';
-import { SCREEN_GRID, SCREEN_LOSE, SCREEN_PAUSED, SCREEN_PLAY, SCREEN_TITLE, SCREEN_WIN } from './render.js';
+// Game state machine: Title -> 4-level World Select -> Grid/Lights -> Race -> Win / Pop.
+import { START_DYN, START_FILM, TOTAL_LAPS } from './config.js';
+import { buildTrack } from './tracks.js';
+import { createCrafts } from './crafts.js';
+import { EVENT_LAP, EVENT_POP, EVENT_WIN, stepRace } from './physics.js';
+import { createSelectState, stepSelectAction } from './select.js';
+import { SCREEN_GRID, SCREEN_LOSE, SCREEN_PLAY, SCREEN_SELECT, SCREEN_TITLE, SCREEN_WIN } from './render.js';
 
 export function createGame(rng, audio) {
+  const select = createSelectState();
+  const track = buildTrack('aether');
+  const crafts = createCrafts(track);
+
   const state = {
-    bubble: createBubble(),
-    player: createPlayer(),
-    rivals: createRivals(),
+    select,
+    track,
+    crafts,
+    player: crafts.find((c) => c.isPlayer),
+    standings: [...crafts],
+    dyn: START_DYN,
+    film: START_FILM,
+    callout: track.defaultCallout,
     countdown: 3.0,
     elapsed: 0,
     rank: 1,
-    finished: false,
     screen: SCREEN_TITLE,
   };
 
   let lastCountInt = 3;
 
-  function reset(startInGrid = true) {
-    state.bubble = createBubble();
-    state.player = createPlayer();
-    state.rivals = createRivals();
+  function loadTrack(trackId, startInGrid = true) {
+    state.track = buildTrack(trackId);
+    state.crafts = createCrafts(state.track);
+    state.player = state.crafts.find((c) => c.isPlayer);
+    state.standings = [...state.crafts];
+    state.dyn = START_DYN;
+    state.film = START_FILM;
+    state.callout = state.track.defaultCallout;
     state.countdown = 3.0;
     state.elapsed = 0;
-    state.rank = 1;
-    state.finished = false;
+    state.rank = 8;
     lastCountInt = 3;
     state.screen = startInGrid ? SCREEN_GRID : SCREEN_TITLE;
   }
 
   function step(dt, controls) {
-    if (state.screen === SCREEN_TITLE) {
-      // Gentle attract-mode orbit on the title screen.
-      state.bubble.phase += dt * 1.1;
-      state.bubble.fringeAngle = (state.bubble.fringeAngle + dt * 0.22) % (Math.PI * 2);
-      stepRivals(state.rivals, state.player, state.bubble, dt * 0.65, rng);
+    if (state.screen === SCREEN_TITLE || state.screen === SCREEN_SELECT) {
       return;
     }
-
     if (state.screen === SCREEN_GRID) {
       state.countdown = Math.max(0, state.countdown - dt);
-      state.bubble.phase += dt * 1.1;
-      const cInt = Math.ceil(state.countdown);
-      if (cInt !== lastCountInt && audio) {
-        lastCountInt = cInt;
-        audio.countdown(cInt === 0);
+      const ci = Math.ceil(state.countdown);
+      if (ci !== lastCountInt && audio) {
+        lastCountInt = ci;
+        audio.countdown(ci === 0);
       }
       if (state.countdown <= 0) {
         state.screen = SCREEN_PLAY;
+        if (controls.boost) {
+          state.dyn = Math.max(48, state.dyn - 10);
+          state.callout = 'LAUNCH FRINGE!';
+        }
       }
       return;
     }
-
     if (state.screen !== SCREEN_PLAY) return;
 
     const events = stepRace(state, controls, dt, rng);
     if (audio) {
-      if (events & EVENT_FRINGE) audio.fringeBoost();
       if (events & EVENT_LAP) audio.lap();
       if (events & EVENT_WIN) audio.win();
-      if (events & (EVENT_POP | EVENT_MISS_WAND)) audio.pop();
+      if (events & EVENT_POP) audio.pop();
     }
-
     if (events & EVENT_WIN) {
       state.player.lap = TOTAL_LAPS;
       state.screen = SCREEN_WIN;
-    } else if (events & (EVENT_POP | EVENT_MISS_WAND)) {
+    } else if (events & EVENT_POP) {
       state.screen = SCREEN_LOSE;
     }
   }
 
-  return {
-    state,
-    reset,
-    step,
-    pause() {
-      if (state.screen === SCREEN_PLAY) state.screen = SCREEN_PAUSED;
-      else if (state.screen === SCREEN_PAUSED) state.screen = SCREEN_PLAY;
-    },
-  };
+  function handleSelect(dir, confirm, back) {
+    const chosen = stepSelectAction(state.select, dir, confirm, back);
+    if (chosen) loadTrack(chosen, true);
+  }
+
+  return { state, loadTrack, step, handleSelect };
 }

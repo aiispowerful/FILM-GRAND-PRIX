@@ -1,85 +1,122 @@
-// Deterministic screenshot stager for ?shot=race|grid|dive|finish&seed=7.
-import { STEP, TOTAL_LAPS, WAND_ANGLE } from './config.js';
-import { SCREEN_GRID, SCREEN_PLAY, SCREEN_WIN } from './render.js';
-import { wrapAngle } from './track.js';
+// Deterministic screenshot stager for all 10 ?shot=...&seed=7 scenes.
+import { STEP, TOTAL_LAPS } from './config.js';
+import { SCREEN_GRID, SCREEN_PLAY, SCREEN_SELECT, SCREEN_WIN } from './render.js';
+
+function stageRacePack(state, playerSeg, playerX, rivalOffsets) {
+  state.player.s = playerSeg;
+  state.player.prevS = playerSeg - 1;
+  state.player.x = playerX;
+  state.player.totalS = state.track.totalSegs + playerSeg;
+
+  const rivals = state.crafts.filter((c) => !c.isPlayer);
+  for (let i = 0; i < rivals.length; i++) {
+    const off = rivalOffsets[i] ?? (i + 1) * 1.4;
+    rivals[i].s = (playerSeg + off + state.track.totalSegs) % state.track.totalSegs;
+    rivals[i].totalS = state.player.totalS + off;
+    rivals[i].x = ((i % 3) - 1) * 0.42;
+    rivals[i].lap = state.player.lap;
+  }
+  state.standings = [...state.crafts].sort((a, b) => b.totalS - a.totalS);
+  state.rank = state.standings.findIndex((c) => c.isPlayer) + 1;
+}
 
 export function stageShot(name, game) {
-  game.reset(true);
   const { state } = game;
 
+  if (name === 'galaxy' || name === 'system' || name === 'planet' || name === 'track') {
+    state.select.level = name === 'galaxy' ? 0 : name === 'system' ? 1 : name === 'planet' ? 2 : 3;
+    state.screen = SCREEN_SELECT;
+    return { screen: SCREEN_SELECT };
+  }
+
+  if (name === 'rime') {
+    game.loadTrack('rime', false);
+    state.screen = SCREEN_PLAY;
+    state.player.lap = 2;
+    state.dyn = 54;
+    state.film = 86;
+    state.elapsed = 44.62;
+    state.player.bestLapTime = 31.86;
+    state.player.sliding = true;
+    state.player.lean = 0.35;
+    state.callout = 'FROZEN FILM · DRAIN -40% · SLIDES WIDE';
+    stageRacePack(state, 36, 0.28, [2.2, 4.1, 5.8, -0.5, 6.7, 3.0, -1.2]);
+    return { screen: SCREEN_PLAY };
+  }
+
+  if (name === 'vesper') {
+    game.loadTrack('vesper', false);
+    state.screen = SCREEN_PLAY;
+    state.player.lap = 2;
+    state.dyn = 39;
+    state.film = 74;
+    state.elapsed = 38.15;
+    state.player.bestLapTime = 28.14;
+    state.player.ridingFringe = true;
+    state.callout = 'HUG THE SEAM · FILM -3%/s';
+    stageRacePack(state, 20, -0.22, [2.2, 3.6, 5.2, 6.4, 2.9, -0.4, 4.5]);
+    state.crafts.filter((c) => !c.isPlayer).forEach((r, i) => { r.x = -0.05 + (i % 3) * 0.18; });
+    return { screen: SCREEN_PLAY };
+  }
+
   if (name === 'grid') {
-    state.countdown = 2.2;
-    state.bubble.tension = 72;
-    state.bubble.thinSpotAngle = wrapAngle(WAND_ANGLE + 2.8);
-    state.bubble.thinSpotRadius = 0.42;
+    game.loadTrack('aether', true);
+    state.countdown = 2.4;
+    state.dyn = 72;
+    state.film = 100;
     state.screen = SCREEN_GRID;
     return { screen: SCREEN_GRID };
   }
 
   if (name === 'dive') {
+    game.loadTrack('aether', false);
     state.screen = SCREEN_PLAY;
     state.player.lap = 2;
-    state.player.totalProgress = 8.4;
-    for (let i = 0; i < 180; i++) {
-      const diveInput = i > 110 ? 0.95 : 0;
-      game.step(STEP, { throttle: 0.7, latInput: diveInput, boost: false });
-    }
-    // Frame player diving high on a meridian while rivals stay on the equator and thin-spot looms.
-    state.player.angle = 1.55;
-    state.player.lat = 0.62;
-    state.player.lap = 2;
     state.player.diving = true;
-    state.bubble.tension = 31;
-    state.bubble.thinSpotAngle = 2.05;
-    state.bubble.thinSpotRadius = 0.85;
-    state.bubble.warningLevel = 0.88;
-    state.rivals[0].angle = 1.62;
-    state.rivals[0].lat = 0.02;
-    state.rivals[1].angle = 1.32;
-    state.rivals[1].lat = -0.04;
+    state.dyn = 26;
+    state.film = 62;
+    state.elapsed = 41.20;
+    state.callout = 'THIN DIVE · MERIDIAN CUT (-1.8s)';
+    stageRacePack(state, 174, -0.22, [2.4, 3.8, 5.6, 1.5, 6.5, 4.2, -0.8]);
+    // Rivals who didn't dive stay on the bright equator to the right.
+    state.crafts.filter((c) => !c.isPlayer).forEach((r, i) => { r.x = 0.55 + (i % 2) * 0.25; });
     return { screen: SCREEN_PLAY };
   }
 
   if (name === 'finish') {
-    state.screen = SCREEN_PLAY;
-    for (let i = 0; i < 160; i++) {
-      game.step(STEP, { throttle: 1, latInput: 0, boost: true });
-    }
-    state.player.lap = TOTAL_LAPS;
-    state.player.angle = wrapAngle(WAND_ANGLE + 0.03);
-    state.player.lat = 0.01;
-    state.player.ridingFringe = true;
-    state.bubble.tension = 36;
-    state.bubble.thinSpotAngle = wrapAngle(WAND_ANGLE + 2.2);
-    state.bubble.thinSpotRadius = 0.72;
-    state.elapsed = 31.4;
-    state.rank = 1;
-    state.finished = true;
+    game.loadTrack('aether', false);
     state.screen = SCREEN_WIN;
+    state.player.lap = TOTAL_LAPS;
+    state.dyn = 34;
+    state.film = 68;
+    state.elapsed = 88.84;
+    state.player.bestLapTime = 29.42;
+    state.player.ridingFringe = true;
+    state.callout = 'FILM HELD — WAND EXITED';
+    // Wand is at seg 0; put player right behind seg 0 with rivals behind so gaps are positive and WAND is clear.
+    stageRacePack(state, state.track.totalSegs - 6, 0.34, [-1.4, -2.5, -3.6, -4.8, -5.9, -7.1, -8.2]);
+    state.crafts.filter((c) => !c.isPlayer).forEach((r, i) => {
+      if (i < 2) {
+        r.s = (state.player.s + 1.8 + i * 1.1) % state.track.totalSegs;
+        r.x = -0.42 - i * 0.18;
+      }
+    });
+    state.rank = 1;
+    state.standings = [state.player, ...state.crafts.filter((c) => !c.isPlayer)];
     return { screen: SCREEN_WIN };
   }
 
-  // Default: 'race' (cover shot) — mid-race overtake on the rainbow fringe.
+  // Default: 'aether' (cover shot) — mid-race on Equator Circuit approaching Darkside Hairpin (100/50 boards).
+  game.loadTrack('aether', false);
   state.screen = SCREEN_PLAY;
   state.player.lap = 2;
-  state.player.totalProgress = 7.8;
-  for (let i = 0; i < 140; i++) {
-    game.step(STEP, { throttle: 1, latInput: 0, boost: true });
-  }
-  state.player.angle = 1.18;
-  state.player.lat = -0.03;
-  state.player.lap = 2;
+  state.dyn = 47;
+  state.film = 82;
+  state.elapsed = 42.18;
+  state.player.bestLapTime = 29.42;
   state.player.ridingFringe = true;
-  state.player.lean = 0.45;
-  state.bubble.fringeAngle = 1.18;
-  state.bubble.tension = 47;
-  state.bubble.thinSpotAngle = 2.85;
-  state.bubble.thinSpotRadius = 0.62;
-  state.rivals[0].angle = 1.10;
-  state.rivals[0].lat = 0.04;
-  state.rivals[0].ridingFringe = true;
-  state.rivals[1].angle = 0.88;
-  state.rivals[1].lat = -0.02;
-  state.rank = 1;
+  state.player.lean = -0.22;
+  state.callout = 'FRINGE BOOST · EARLY BRAKE +0.28s';
+  stageRacePack(state, 56, 0.78, [2.1, 3.9, 5.4, 1.4, 6.8, 3.1, -0.9]);
   return { screen: SCREEN_PLAY };
 }

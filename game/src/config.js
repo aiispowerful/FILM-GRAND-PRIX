@@ -1,55 +1,34 @@
-// Logical canvas dimensions, fixed simulation timestep, bubble geometry, and tuning constants.
+// Core constants, pseudo-3D camera parameters, craft roster, and physics tuning.
 
 export const WIDTH = 1280;
 export const HEIGHT = 720;
 export const STEP = 1 / 60;
 export const TOTAL_LAPS = 3;
-export const BEST_KEY = 'meniscus-best-time-v1';
+export const BEST_KEY = 'film-gp-best-v1';
 
-// Bubble sphere geometry centered slightly low to leave top HUD headroom off the sphere.
-export const BUBBLE_CX = 640;
-export const BUBBLE_CY = 392;
-export const BUBBLE_RX = 348;
-export const BUBBLE_RY = 262;
-export const EQUATOR_TILT = 0.34; // Perspective compression of the equator loop.
-export const EQUATOR_RY = BUBBLE_RX * EQUATOR_TILT;
+// Non-negotiable OutRun-style pseudo-3D projection constants.
+export const K = 340;
+export const A = 310;
+export const HORIZ = 268;
+export const CX = 640;
+export const PLAYER_Z = 1.3;
+export const DRAW_DIST = 95;
+export const SEG_LEN = 1.0;
 
-// Wand finish arch angle (radians around the equator, 0 = right rim, PI/2 = front bottom).
-export const WAND_ANGLE = 0.22;
-export const START_ANGLE = WAND_ANGLE - 0.14;
+// Surface tension & film integrity tuning.
+export const START_DYN = 72;
+export const MIN_DYN = 18;
+export const MAX_DYN = 82;
+export const START_FILM = 100;
 
-// Surface tension & film thinning constants (in dynes).
-export const START_TENSION = 72;
-export const MIN_SAFE_TENSION = 22;
-export const POP_TENSION = 14;
-export const FILM_THIN_RATE = 0.58; // dynes per second base decay
-export const MERIDIAN_THIN_PENALTY = 5.2; // extra dynes/sec while diving a meridian
-
-// Vehicle & race tuning.
-export const BASE_ANGULAR_SPEED = 0.56; // rad/s around equator
-export const FRINGE_BOOST_MULT = 1.48;
-export const BRAKE_MULT = 0.62;
-export const MERIDIAN_CUT_SPEED = 1.25;
-export const MAX_LATITUDE = 0.92;
-
-export const PITCH_TEXT =
-  'The bubble has one equator left. Ride the thinning film. Exit the wand before the dark patch eats the world.';
-
-export const RIVAL_SPECS = [
-  { id: 'ink', name: 'Ink-Blue Dart', body: '#2c6bff', trim: '#8ec5ff', sail: '#58b8ff', baseSpeed: 0.985, offset: -0.05 },
-  { id: 'rose', name: 'Rose-Glass Wasp', body: '#ff3d8b', trim: '#ffc2dc', sail: '#ff7eb6', baseSpeed: 0.96, offset: 0.06 },
-  { id: 'mint', name: 'Sea-Mint Needle', body: '#19d4a6', trim: '#a6ffe7', sail: '#56f5cc', baseSpeed: 0.935, offset: -0.11 },
+// 8 bead-locomotives with distinct silhouettes: stack, fin, wide.
+export const CRAFT_ROSTER = [
+  { id: 'you', name: 'YOU', num: 7, color: '#ff7a1a', trim: '#ffd6a8', silhouette: 'stack', isPlayer: true, basePace: 1.0, prefLine: 0.0, aggression: 0.6 },
+  { id: 'vortex', name: 'VORTEX', num: 1, color: '#2b7bff', trim: '#a6d1ff', silhouette: 'fin', isPlayer: false, basePace: 1.015, prefLine: -0.35, aggression: 0.85 },
+  { id: 'apex', name: 'APEX', num: 3, color: '#20c96b', trim: '#a8ffcf', silhouette: 'wide', isPlayer: false, basePace: 1.005, prefLine: 0.42, aggression: 0.72 },
+  { id: 'zephyr', name: 'ZEPHYR', num: 5, color: '#9c4dff', trim: '#dec4ff', silhouette: 'fin', isPlayer: false, basePace: 0.995, prefLine: -0.15, aggression: 0.65 },
+  { id: 'titan', name: 'TITAN', num: 9, color: '#f5c418', trim: '#fff1a8', silhouette: 'wide', isPlayer: false, basePace: 0.985, prefLine: 0.18, aggression: 0.9 },
+  { id: 'spectre', name: 'SPECTRE', num: 4, color: '#384359', trim: '#a8b7d4', silhouette: 'stack', isPlayer: false, basePace: 0.975, prefLine: -0.48, aggression: 0.55 },
+  { id: 'comet', name: 'COMET', num: 8, color: '#1fd6e8', trim: '#b8f8ff', silhouette: 'fin', isPlayer: false, basePace: 0.968, prefLine: 0.3, aggression: 0.6 },
+  { id: 'blaze', name: 'BLAZE', num: 2, color: '#f03a47', trim: '#ffb8be', silhouette: 'wide', isPlayer: false, basePace: 0.958, prefLine: 0.05, aggression: 0.78 },
 ];
-
-export const PALETTE = {
-  bgTop: '#060813',
-  bgBottom: '#0e1326',
-  cyan: '#3df2ff',
-  magenta: '#ff4fd8',
-  gold: '#ffd166',
-  white: '#f4f8ff',
-  thinSpot: '#090710',
-  warn: '#ff4b5c',
-  hudBg: 'rgba(9, 13, 28, 0.82)',
-  hudBorder: 'rgba(130, 225, 255, 0.35)',
-};

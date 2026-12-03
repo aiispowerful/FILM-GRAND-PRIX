@@ -1,59 +1,39 @@
-// Procedural WebAudio synthesizer for soap-film hum, fringe boost, countdown, lap chime, wand exit, and pop.
+// Procedural WebAudio synthesizer for start lights, fringe boost, wall scrape, lap chime, win, and pop.
 
 export function createAudio() {
   let ctx = null;
 
-  function ensureContext() {
+  function ensure() {
     if (ctx) return ctx;
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return null;
-    try {
-      ctx = new AudioCtx();
-    } catch {
-      ctx = null;
-    }
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    try { ctx = new AC(); } catch { ctx = null; }
     return ctx;
   }
 
-  function tone(freq, duration, type = 'sine', gainVal = 0.08, slideTo = null) {
-    const ac = ensureContext();
+  function tone(freq, dur, type = 'sine', vol = 0.08, slide = null) {
+    const ac = ensure();
     if (!ac) return;
     if (ac.state === 'suspended') ac.resume().catch(() => {});
     const now = ac.currentTime;
     const osc = ac.createOscillator();
-    const gain = ac.createGain();
+    const g = ac.createGain();
     osc.type = type;
     osc.frequency.setValueAtTime(freq, now);
-    if (slideTo) osc.frequency.exponentialRampToValueAtTime(Math.max(40, slideTo), now + duration);
-    gain.gain.setValueAtTime(gainVal, now);
-    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-    osc.connect(gain);
-    gain.connect(ac.destination);
+    if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(40, slide), now + dur);
+    g.gain.setValueAtTime(vol, now);
+    g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+    osc.connect(g);
+    g.connect(ac.destination);
     osc.start(now);
-    osc.stop(now + duration);
+    osc.stop(now + dur);
   }
 
   return {
-    unlock() {
-      ensureContext();
-    },
-    countdown(go = false) {
-      tone(go ? 880 : 440, go ? 0.24 : 0.12, 'triangle', 0.09);
-    },
-    fringeBoost() {
-      tone(520, 0.16, 'sine', 0.06, 780);
-    },
-    lap() {
-      tone(587, 0.12, 'triangle', 0.08);
-      setTimeout(() => tone(880, 0.2, 'triangle', 0.08), 85);
-    },
-    win() {
-      [523, 659, 784, 1046].forEach((f, i) => {
-        setTimeout(() => tone(f, 0.24, 'triangle', 0.08), i * 85);
-      });
-    },
-    pop() {
-      tone(240, 0.18, 'sawtooth', 0.12, 48);
-    },
+    unlock() { ensure(); },
+    countdown(go = false) { tone(go ? 880 : 440, go ? 0.22 : 0.12, 'triangle', 0.08); },
+    lap() { tone(587, 0.12, 'triangle', 0.08); setTimeout(() => tone(880, 0.18, 'triangle', 0.08), 80); },
+    win() { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => tone(f, 0.22, 'triangle', 0.08), i * 80)); },
+    pop() { tone(240, 0.2, 'sawtooth', 0.12, 46); },
   };
 }
