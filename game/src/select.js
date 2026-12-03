@@ -29,14 +29,16 @@ export function stepSelectAction(sel, dir, confirm, back) {
   } else if (sel.level === 2) {
     if (dir !== 0) sel.planetIdx = (sel.planetIdx + dir + PLANETS.length) % PLANETS.length;
     if (confirm && !PLANETS[sel.planetIdx].locked) {
-      const p = PLANETS[sel.planetIdx];
-      const firstOpen = p.tracks.find((id) => !TRACK_CARDS.find((t) => t.id === id)?.locked) || p.tracks[0];
-      sel.trackIdx = Math.max(0, TRACK_CARDS.findIndex((t) => t.id === firstOpen));
+      sel.trackIdx = 0;
       sel.level = 3;
     }
   } else if (sel.level === 3) {
-    if (dir !== 0) sel.trackIdx = (sel.trackIdx + dir + TRACK_CARDS.length) % TRACK_CARDS.length;
-    const card = TRACK_CARDS[sel.trackIdx];
+    const p = PLANETS[sel.planetIdx];
+    const planetTracks = TRACK_CARDS.filter((t) => p.tracks.includes(t.id));
+    if (dir !== 0 && planetTracks.length > 0) {
+      sel.trackIdx = (sel.trackIdx + dir + planetTracks.length) % planetTracks.length;
+    }
+    const card = planetTracks[sel.trackIdx];
     if (confirm && card && !card.locked) {
       sel.selectedTrackId = card.id;
       return card.id;
@@ -93,10 +95,13 @@ export function drawSelectScreen(ctx, sel) {
   }
 
   // Breadcrumb pill header.
+  const selGalaxy = GALAXIES[sel.galaxyIdx]?.name ?? 'HALCYON VEIL';
+  const selSystem = SYSTEMS[sel.systemIdx]?.name ?? 'SOLENNE';
+  const selPlanet = PLANETS[sel.planetIdx]?.name ?? 'AETHER';
   const crumbs = [
-    { num: '1', label: 'GALAXY', val: sel.level > 0 ? 'HALCYON VEIL' : 'choose...' },
-    { num: '2', label: 'SOLAR SYSTEM', val: sel.level > 1 ? 'SOLENNE' : sel.level === 1 ? 'choose...' : '—' },
-    { num: '3', label: 'PLANET', val: sel.level > 2 ? 'AETHER' : sel.level === 2 ? 'choose...' : '—' },
+    { num: '1', label: 'GALAXY', val: sel.level > 0 ? selGalaxy : 'choose...' },
+    { num: '2', label: 'SOLAR SYSTEM', val: sel.level > 1 ? selSystem : sel.level === 1 ? 'choose...' : '—' },
+    { num: '3', label: 'PLANET', val: sel.level > 2 ? selPlanet : sel.level === 2 ? 'choose...' : '—' },
     { num: '4', label: 'TRACK', val: sel.level === 3 ? 'choose...' : '—' },
   ];
 
@@ -191,7 +196,9 @@ export function drawSelectScreen(ctx, sel) {
       `DRAIN: ${p.stats.drain}  ·  CORNERS: ${p.stats.corners}`,
     ], p.locked ? `LOCKED (${p.lockReason})` : 'ENTER ▶');
   } else {
-    const card = TRACK_CARDS[sel.trackIdx];
+    const p = PLANETS[sel.planetIdx];
+    const planetTracks = TRACK_CARDS.filter((t) => p.tracks.includes(t.id));
+    const card = planetTracks[sel.trackIdx % Math.max(1, planetTracks.length)] || TRACK_CARDS[0];
     const tObj = buildTrack(card.locked ? 'aether' : card.id);
     drawMinimap(ctx, { track: tObj, crafts: null }, 36, 92, 788, 396, true);
     drawDynGraph(ctx, tObj, 36, 506, 788, 166);
